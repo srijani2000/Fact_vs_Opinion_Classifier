@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Fact vs Opinion Classifier - Home{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2><i class="fas fa-search"></i> Analyze Your Statement</h2>
+    <p style="margin-bottom: 25px; color: #d2b48c;">
+        Enter any statement below and our AI will classify it as either a fact or an opinion, 
+        along with detailed reasoning for the classification.
+    </p>
+    
+    <form id="classifyForm">
+        <div class="form-group">
+            <label for="statement">
+                <i class="fas fa-quote-left"></i> Enter your statement:
+            </label>
+            <textarea 
+                id="statement" 
+                name="statement" 
+                class="form-control" 
+                rows="4" 
+                placeholder="e.g., 'The sun is hot' or 'AI will take over jobs'"
+                required
+            ></textarea>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-brain"></i> Classify Statement
+        </button>
+    </form>
+    
+    <div id="result"></div>
+</div>
+
+<div class="card">
+    <h3><i class="fas fa-lightbulb"></i> How it works</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px;">
+        <div style="background: rgba(34, 139, 34, 0.1); padding: 20px; border-radius: 10px; border-left: 4px solid #228b22;">
+            <h4><i class="fas fa-check-circle"></i> Facts</h4>
+            <p>Statements that can be proven true or false with evidence. Examples: "Water boils at 100°C", "The Earth is round".</p>
+        </div>
+        <div style="background: rgba(255, 165, 0, 0.1); padding: 20px; border-radius: 10px; border-left: 4px solid #ffa500;">
+            <h4><i class="fas fa-comment"></i> Opinions</h4>
+            <p>Statements that express personal beliefs, feelings, or judgments. Examples: "Chocolate is the best flavor", "This movie is boring".</p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('classifyForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const statement = document.getElementById('statement').value.trim();
+    const resultDiv = document.getElementById('result');
+    
+    if (!statement) {
+        showError('result', 'Please enter a statement to classify.');
+        return;
+    }
+    
+    // Show loading
+    showLoading('result');
+    
+    try {
+        const response = await fetch('/classify', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ statement: statement })
+        });
+        
+        const data = await response.json();
+        
+        if (data.error) {
+            showError('result', data.error);
+            return;
+        }
+        
+        // Determine classification class
+        const classificationClass = data.classification.toLowerCase();
+        
+        // Display result
+        resultDiv.innerHTML = `
+            <div class="result ${classificationClass}">
+                <div class="classification-badge ${classificationClass}">
+                    <i class="fas fa-${classificationClass === 'fact' ? 'check-circle' : 'comment'}"></i>
+                    ${data.classification}
+                </div>
+                <h3><i class="fas fa-quote-left"></i> Statement:</h3>
+                <p style="font-style: italic; margin-bottom: 20px; padding: 15px; background: rgba(255, 255, 255, 0.1); border-radius: 8px;">
+                    "${data.statement}"
+                </p>
+                <h3><i class="fas fa-brain"></i> AI Reasoning:</h3>
+                <p style="line-height: 1.6;">${data.reasoning}</p>
+                <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(255, 255, 255, 0.2); font-size: 0.9em; color: #d2b48c;">
+                    <i class="fas fa-clock"></i> Analyzed on: ${data.timestamp}
+                </div>
+            </div>
+        `;
+        
+    } catch (error) {
+        showError('result', 'An error occurred while analyzing the statement. Please try again.');
+        console.error('Error:', error);
+    }
+});
+</script>
+{% endblock %}
